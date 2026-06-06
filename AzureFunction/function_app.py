@@ -6,6 +6,9 @@ import logging                  # Built-in Python library for printing log messa
 import json                     # Built-in Python library for working with JSON data
 import re                       # Built-in Python library for Regular Expressions (pattern matching)
 from datetime import datetime   # Built-in Python library for working with dates and times
+from azure.cosmos import CosmosClient
+import os
+import uuid
 
 # =============================================================================
 # CREATE THE FUNCTION APP
@@ -133,6 +136,31 @@ def TextAnalyzer(req: func.HttpRequest) -> func.HttpResponse:
                 "textPreview": text[:100] + "..." if len(text) > 100 else text
             }
         }
+
+        # =====================================================================
+        # STEP 5: SAVING THE VALUES TO THE DATABASE 
+        # =====================================================================
+        
+        # Create Cosmo DB Client
+        CONNECTION_STRING = os.getenv("DATABASE_CONNECTION_STRING")
+        client = CosmosClient.from_connection_string(CONNECTION_STRING)
+        DB_NAME = os.getenv("DB_NAME")
+        database = client.get_database_client(DB_NAME)
+        CONTAINER_NAME = os.getenv("CONTAINER_NAME")
+        container = database.get_container_client(CONTAINER_NAME)
+
+        payload = {
+            "id":str(uuid.uuid4()),
+            "analysis":response_data.get("analysis"),
+            "metadata":response_data.get("metadata"),
+            "originalText":text
+        }
+
+        try:
+            container.upsert_item(payload)
+        except Exception as e:
+            print(f"Failed to create item: {e}")
+
 
         # Return a successful HTTP response
         # json.dumps() converts Python dictionary to JSON string
