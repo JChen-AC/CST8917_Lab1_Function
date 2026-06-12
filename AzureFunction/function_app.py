@@ -144,10 +144,10 @@ def TextAnalyzer(req: func.HttpRequest) -> func.HttpResponse:
         # Create Cosmo DB Client
         CONNECTION_STRING = os.getenv("DATABASE_CONNECTION_STRING")
         client = CosmosClient.from_connection_string(CONNECTION_STRING)
-        DB_NAME = os.getenv("DB_NAME")
+        DB_NAME = os.getenv("DATABASE_NAME")
         database = client.get_database_client(DB_NAME)
-        CONTAINER_NAME = os.getenv("CONTAINER_NAME")
-        container = database.get_container_client(CONTAINER_NAME)
+        CON_NAME = os.getenv("COSMO_CONTAINER_NAME")
+        container = database.get_container_client(CON_NAME)
 
         payload = {
             "id":str(uuid.uuid4()),
@@ -194,3 +194,36 @@ def TextAnalyzer(req: func.HttpRequest) -> func.HttpResponse:
             mimetype="application/json",
             status_code=400
         )
+
+
+@app.route(route="GetAnalysisHistory", methods=["GET"])
+def GetAnalysisHistory(req: func.HttpRequest) -> func.HttpResponse:
+    print("Displaying history")
+    # Create Cosmo DB Client
+    CONNECTION_STRING = os.getenv("DATABASE_CONNECTION_STRING")
+    client = CosmosClient.from_connection_string(CONNECTION_STRING)
+    db_name = os.getenv("DATABASE_NAME")
+    database = client.get_database_client(db_name)
+    CON_NAME = os.getenv("COSMO_CONTAINER_NAME")
+    container = database.get_container_client(CON_NAME)
+
+
+    count = list(container.query_items( query='SELECT VALUE COUNT(1) FROM c' ,enable_cross_partition_query=True))
+
+    items = list(container.query_items(query='SELECT c.id, c.analysis, c.metadata FROM c',enable_cross_partition_query=True))
+
+    output={
+        "count":count[0],
+        "results":items
+    }
+
+    return func.HttpResponse(
+            json.dumps(output, indent=2),
+            mimetype="application/json",
+            status_code=201
+        )
+    
+    #for     count_query = "SELECT VALUE COUNT(1) FROM c"
+    # query all the rows
+    # format values 
+    # return 
