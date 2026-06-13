@@ -211,18 +211,13 @@ def GetAnalysisHistory(req: func.HttpRequest) -> func.HttpResponse:
     container = database.get_container_client(CON_NAME)
 
     if lim:
-        count = [lim]
-    else:
-        count = list(container.query_items( query='SELECT VALUE COUNT(1) FROM c' ,enable_cross_partition_query=True))
-
-
-    if lim:
         items = list(container.query_items(query=f'SELECT TOP {int(lim)} c.id, c.analysis, c.metadata FROM c',enable_cross_partition_query=True))
     else:
         items = list(container.query_items(query='SELECT c.id, c.analysis, c.metadata FROM c',enable_cross_partition_query=True))
+    count = len(items)
 
     output={
-        "count":count[0],
+        "count":count,
         "results":items
     }
 
